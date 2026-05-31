@@ -1,0 +1,7 @@
+target/
+.classpath
+.project
+.settings/
+.vscode/
+docs/PUBLISH_GUIDE.md
+pom-central.xml
