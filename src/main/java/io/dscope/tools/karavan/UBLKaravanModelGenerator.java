@@ -14,7 +14,6 @@ import java.util.TreeMap;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-
 import com.helger.ubl21.UBL21Marshaller;
 
 import jakarta.xml.bind.annotation.XmlElement;
