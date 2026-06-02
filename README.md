@@ -1,156 +1,105 @@
-# dScope Camel UBL Component
+# Camel UBL Component
 
-dscope-camel-ubl is an Apache Camel component for marshaling and unmarshaling UBL 2.1 documents using ph-ubl JAXB models.
+Apache Camel component for working with **UBL 2.1** documents. It supports XML marshal and unmarshal operations for the document types exposed by [`ph-ubl21`](https://github.com/phax/ph-ubl), including common payloads such as `invoice`, `creditNote`, and `order`.
 
 ## What It Does
 
-- Unmarshal UBL payloads from:
-  - XML (type=xml, default)
-  - DOM Document (type=dom)
-- Marshal UBL payloads to:
-  - XML (type=xml, default)
-  - DOM Document (type=dom)
-- Resolves UBL 2.1 document marshallers from com.helger.ubl21.UBL21Marshaller.
-
-## Maven Coordinates
-
-```xml
-<dependency>
-  <groupId>io.dscope</groupId>
-  <artifactId>dscope-camel-ubl</artifactId>
-  <version>1.0.0</version>
-</dependency>
-```
-
-## Requirements
-
-- Java 21+
-- Maven 3.9+
-- Apache Camel 4.20.0 (component is built and tested with this version)
-
-## Component URI
+This component provides a Camel endpoint with a simple operation-based syntax:
 
 ```text
-ubl:marshal?...    # marshal route endpoint
-ubl:unmarshal?...  # unmarshal route endpoint
+ubl:marshal
+ubl:unmarshal
 ```
 
-## Endpoint Options
+It can work with either XML or DOM payloads and includes the following marshalling options:
 
-- type (xml | dom, default: xml)
-  - Payload format to read/write.
-- documentType (example: invoice, creditNote, order)
-  - UBL 2.1 document type method to invoke on UBL21Marshaller.
-  - Supports normalization from formats like InvoiceType, invoice, credit-note.
-- formattedOutput (true | false)
-  - Controls pretty-printed XML output.
-- useSchema (true | false)
-  - Enables/disables UBL XSD schema usage for marshal/unmarshal.
-- schemaLocation
-  - XML `xsi:schemaLocation` value to emit during marshalling.
-- noNamespaceSchemaLocation
-  - XML `xsi:noNamespaceSchemaLocation` value to emit during marshalling.
-- indentString
-  - Indentation string used when `formattedOutput=true`.
-- charset (example: UTF-8)
-  - Charset to use during marshalling.
+- `formattedOutput`
+- `useSchema`
+- `schemaLocation`
+- `noNamespaceSchemaLocation`
+- `indentString`
+- `charset`
 
-## Message Headers
+The producer resolves options from the endpoint first and then falls back to exchange headers, which makes it easy to override document behavior in routes.
 
-You can pass metadata through Camel headers:
+## Endpoint Reference
 
-- documentType
-- formattedOutput
-- useSchema
-- schemaLocation
-- noNamespaceSchemaLocation
-- indentString
-- charset
+### Required Parameters
 
-This maps to constant in code:
+| Parameter | Description |
+| --- | --- |
+| `methodType` | Operation type: `marshal` or `unmarshal` |
+| `documentType` | UBL document type such as `invoice`, `creditNote`, or `order` |
 
-- UBLProducer.DOCUMENT_TYPE_HEADER
-- UBLProducer.FORMATTED_OUTPUT_HEADER
-- UBLProducer.USE_SCHEMA_HEADER
-- UBLProducer.SCHEMA_LOCATION_HEADER
-- UBLProducer.NO_NAMESPACE_SCHEMA_LOCATION_HEADER
-- UBLProducer.INDENT_STRING_HEADER
-- UBLProducer.CHARSET_HEADER
+### Common Parameters
 
-## Body Behavior
+| Parameter | Allowed Values | Description |
+| --- | --- | --- |
+| `type` | `xml`, `dom` | Payload type used for marshal or unmarshal |
+| `formattedOutput` | `true`, `false` | Enable pretty-printed XML output |
+| `useSchema` | `true`, `false` | Enable schema-aware marshalling or unmarshalling |
+| `schemaLocation` | string | Schema location written to marshalled XML |
+| `noNamespaceSchemaLocation` | string | No-namespace schema location written to marshalled XML |
+| `indentString` | string | Indentation string used for formatted output |
+| `charset` | string | Charset used when marshalling XML |
 
-### Marshal
+## Example Usage
 
-- Input body:
-  - UBL JAXB object (for example InvoiceType)
-- Output body:
-  - XML String (type=xml)
-  - org.w3c.dom.Document (type=dom)
-
-### Unmarshal
-
-- Input body:
-  - XML String (type=xml)
-  - org.w3c.dom.Document (type=dom)
-- Output body:
-  - UBL JAXB object (for example InvoiceType)
-
-## Java DSL Example
+### Unmarshal UBL XML
 
 ```java
-from("direct:unmarshalInvoice")
-    .to("ubl:unmarshal?documentType=invoice")
-    .to("log:unmarshalled");
-
-from("direct:marshalInvoice")
-    .to("ubl:marshal?documentType=invoice")
-    .to("log:marshalled");
+from("file:inbox")
+	.to("ubl:unmarshal?documentType=invoice&type=xml");
 ```
 
-## YAML DSL Example
+### Marshal a JAXB Object Back to XML
 
-```yaml
-- route:
-    id: ubl-invoice-unmarshal-route
-    from:
-      uri: file:data/input
-      parameters:
-        noop: true
-      steps:
-        - to:
-            uri: ubl:unmarshal
-            parameters:
-              documentType: invoice
-        - to:
-            uri: ubl:marshal
-            parameters:
-              documentType: invoice
-              type: xml
-        - to:
-            uri: file:data/output
-            parameters:
-              fileName: "${header.CamelFileName}.out.xml"
+```java
+from("direct:invoice")
+	.to("ubl:marshal?documentType=invoice&type=xml&formattedOutput=true");
 ```
 
-## Integration Test Sample
+### Round-Trip Example
 
-A real UBL 2.1 invoice sample is included at:
+The integration tests cover a full XML round trip for both `invoice` and `creditNote` documents using the sample files in `src/test/resources/ubl/`.
 
-- src/test/resources/ubl/invoice-2.1.xml
+## Build and Test
 
-Round-trip test coverage is in:
-
-- src/test/java/io/dscope/camel/ubl/UBLProducerIntegrationTest.java
-
-## Build This Component
+This project targets **Java 21** and uses Maven.
 
 ```bash
-mvn clean verify
+mvn clean test
 ```
-
-Install locally:
 
 ```bash
 mvn clean install
 ```
 
+## Karavan Metadata
+
+Karavan metadata is generated in two parts:
+
+- Component metadata is generated automatically by Camel into `src/generated/resources/META-INF/io/dscope/camel/ubl/ubl.json`
+- Model metadata for UBL document types is generated under `src/main/resources/karavan/metadata/model/`
+
+To generate the Karavan model metadata, run:
+
+```bash
+mvn -Pkaravan-metadata compile exec:java
+```
+
+This writes one JSON file per supported UBL 2.1 document type plus a shared `model-labels.json` file for field labels.
+
+## Project Structure
+
+```text
+src/main/java/io/dscope/camel/ubl/     Camel component, endpoint, and producer implementation
+src/main/java/io/dscope/tools/karavan/  Karavan metadata generator
+src/main/resources/karavan/metadata/    Generated Karavan model metadata
+src/test/resources/ubl/                Sample UBL XML documents used in integration tests
+```
+
+## Notes
+
+- The component currently focuses on producer-side marshal and unmarshal support.
+- The generated Karavan metadata covers all 65 UBL 2.1 document types exposed by `ph-ubl21`.
